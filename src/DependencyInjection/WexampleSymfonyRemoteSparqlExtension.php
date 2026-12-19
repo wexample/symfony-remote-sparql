@@ -6,6 +6,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Wexample\SymfonyHelpers\DependencyInjection\AbstractWexampleSymfonyExtension;
+use Wexample\SymfonyRemote\Helper\ClientOptionsConfigHelper;
 use Wexample\SymfonyRemoteSparql\Service\SparqlClient;
 
 /**
@@ -31,9 +32,7 @@ class WexampleSymfonyRemoteSparqlExtension extends AbstractWexampleSymfonyExtens
                 $endpoint['url'],
                 $config['user_agent'],
                 $endpoint['entity_prefix'],
-                $endpoint['timeout'],
-                $endpoint['attempts'],
-                $endpoint['retry_delay'],
+                ClientOptionsConfigHelper::createDefinition($endpoint['options']),
             ]))->setAutoconfigured(true));
 
             $container->registerAliasForArgument($id, SparqlClient::class, (string) $name);

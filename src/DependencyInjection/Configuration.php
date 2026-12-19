@@ -4,6 +4,7 @@ namespace Wexample\SymfonyRemoteSparql\DependencyInjection;
 
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use Wexample\SymfonyRemote\Helper\ClientOptionsConfigHelper;
 
 class Configuration implements ConfigurationInterface
 {
@@ -26,19 +27,16 @@ class Configuration implements ConfigurationInterface
                         'url' => self::WIKIDATA_URL,
                         'label' => 'Wikidata Query Service',
                         'entity_prefix' => 'http://www.wikidata.org/entity/',
-                        'timeout' => 120,
-                        'attempts' => 3,
-                        'retry_delay' => 10,
+                        // Whole: a default is taken as written, without the node's own defaults.
+                        'options' => ['timeout' => 120.0, 'connect_timeout' => 0.0, 'retries' => 2, 'retry_delay' => 10.0, 'rate_limit_delay' => 0.0],
                     ]])
                     ->arrayPrototype()
                         ->children()
                             ->scalarNode('url')->isRequired()->cannotBeEmpty()->end()
                             ->scalarNode('label')->defaultNull()->end()
                             ->scalarNode('entity_prefix')->defaultNull()->info('The URI prefix cut from entity values: `http://www.wikidata.org/entity/` gives `Q42`.')->end()
-                            ->floatNode('timeout')->defaultValue(120)->end()
-                            ->integerNode('attempts')->defaultValue(3)->min(1)->end()
-                            ->integerNode('retry_delay')->defaultValue(10)->min(0)->info('Seconds before the next attempt, times the attempt number.')->end()
                         ->end()
+                        ->append(ClientOptionsConfigHelper::createNode(timeout: 120, retries: 2, retryDelay: 10))
                     ->end()
                 ->end()
             ->end();

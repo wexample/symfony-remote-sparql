@@ -23,9 +23,8 @@ wexample_symfony_remote_sparql:
       entity_prefix: 'http://www.wikidata.org/entity/'
     dbpedia:
       url: 'https://dbpedia.org/sparql'
-      timeout: 60        # seconds, per request
-      attempts: 3        # the last failure raises RemoteException
-      retry_delay: 10    # seconds, times the attempt number
+      # php-api ClientOptions, in seconds; the last failure raises RemoteException
+      options: { timeout: 60, retries: 2, retry_delay: 10 }
 ```
 
 Each endpoint gives the service `wexample_symfony_remote_sparql.endpoint.<name>`, autowired as `SparqlClient $<name>` — `SparqlClient` alone is the first one —, and the remote `sparql_<name>`, whose check asks `ASK {}`. Configuring `endpoints` replaces the default: list Wikidata too to keep it.

@@ -3,18 +3,50 @@
 namespace Wexample\SymfonyRemoteSparql\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Wexample\PhpApi\Common\ClientOptions;
 use Wexample\PhpRemote\Enum\RemoteState;
 use Wexample\PhpRemote\Exception\RemoteException;
+use Wexample\SymfonyRemote\Tests\Traits\TestCase\RemoteTestCaseTrait;
+use Wexample\SymfonyRemoteSparql\DependencyInjection\WexampleSymfonyRemoteSparqlExtension;
 use Wexample\SymfonyRemoteSparql\Helper\SparqlValueHelper;
 use Wexample\SymfonyRemoteSparql\Service\SparqlClient;
 
 class SparqlClientTest extends TestCase
 {
-    private function client(MockHttpClient $httpClient): SparqlClient
+    use RemoteTestCaseTrait;
+
+    private function client(HttpClientInterface $httpClient): SparqlClient
     {
-        return new SparqlClient($httpClient, 'sparql_wikidata', 'Wikidata', 'https://query.example/sparql', 'tests/1.0', 'http://www.wikidata.org/entity/', 5, 3, 0);
+        return new SparqlClient($httpClient, 'sparql_wikidata', 'Wikidata', 'https://query.example/sparql', 'tests/1.0', 'http://www.wikidata.org/entity/', new ClientOptions(timeout: 5, retries: 2, retryDelay: 0));
+    }
+
+    public function testItFollowsTheNormOfTheRemotes(): void
+    {
+        // One client per endpoint: the key is the endpoint's, not the class's.
+        $this->assertRemoteIsNamed($this->client(new MockHttpClient([])), 'sparql_wikidata');
+        $this->assertRemoteChecksOnce($this->client(...));
+    }
+
+    public function testTheExtensionBuildsAClientPerEndpoint(): void
+    {
+        $wikidata = $this->buildRemoteService(new WexampleSymfonyRemoteSparqlExtension(), SparqlClient::class);
+
+        $this->assertSame('sparql_wikidata', $wikidata->getKey());
+        $this->assertEquals(new ClientOptions(timeout: 120, retries: 2, retryDelay: 10), (new ReflectionProperty($wikidata, 'options'))->getValue($wikidata));
+
+        $other = $this->buildRemoteService(new WexampleSymfonyRemoteSparqlExtension(), 'wexample_symfony_remote_sparql.endpoint.parliament', [
+            'user_agent' => 'app/2.0',
+            'endpoints' => ['parliament' => ['url' => 'https://data.example/sparql', 'options' => ['retries' => 0]]],
+        ]);
+
+        $this->assertSame('sparql_parliament', $other->getKey());
+        $this->assertSame('parliament SPARQL endpoint', $other->getLabel());
+        $this->assertSame(0, (new ReflectionProperty($other, 'options'))->getValue($other)->retries);
+        $this->assertSame(['User-Agent' => 'app/2.0'], (new ReflectionProperty($other, 'headers'))->getValue($other));
     }
 
     private function answer(): MockResponse
