@@ -1,6 +1,6 @@
 # symfony-remote-sparql
 
-Version: 3.0.1
+Version: 3.0.2
 
 SPARQL endpoints (Wikidata's query service by default) as symfony-remotes: SELECT queries read as plain rows
 
