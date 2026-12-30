@@ -1,7 +1,7 @@
 {
   "name": "wexample/symfony-remote-sparql",
   "description": "SPARQL endpoints (Wikidata's query service by default) as symfony-remotes: SELECT queries read as plain rows",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "type": "library",
   "license": "MIT",
   "autoload": {
